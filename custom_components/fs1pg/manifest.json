@@ -1,8 +1,10 @@
 {
-  "version": "1.1",
+  "version": "2.1",
   "domain": "fs1pg",
   "name": "GWF-S171 Smart Wifi Plug",
   "documentation": "https://github.com/damianniemiec/fs1pg",
+  "integration_type": "device",
+  "iot_class": "local_polling",
   "issue_tracker": "https://github.com/damianniemiec/fs1pg/issues",
   "dependencies": [],
   "codeowners": [],

@@ -13,7 +13,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.components.switch import SwitchEntityDescription
 
+from . import Fs1pgConfigEntry
+from .coordinator import Fs1pgDataUpdateCoordinator
 from .const import DOMAIN, CONF_MAC_ADDR, CONF_IP_ADDR, CONF_DEVICE_NAME
+from .entity import Fs1pgEntity
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -34,16 +37,16 @@ _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant, entry: Fs1pgConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     name = entry.data[CONF_DEVICE_NAME]
     mac = entry.data[CONF_MAC_ADDR]
-    ip = entry.data[CONF_IP_ADDR]
+    coordinator = entry.runtime_data
 
-    async_add_entities([FS1PG(deviceName=name, ip=ip, mac=mac)])
+    async_add_entities([FS1PG(coordinator, deviceName=name, mac=mac)])
 
 
-class FS1PG(SwitchEntity):
+class FS1PG(Fs1pgEntity, SwitchEntity):
     entity_description: SwitchEntityDescription
     message_on = "0101010180000000010000005c6c5c6c0000000000000000000000000000000000000000000000000000000000000000xxxxxxxxxxxx0000000000000000000001000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     message_off = "0101010180000000010000005c6c5c6c0000000000000000000000000000000000000000000000000000000000000000xxxxxxxxxxxx0000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
@@ -51,17 +54,18 @@ class FS1PG(SwitchEntity):
     _state = False
     _emeterParams = {}
 
-    def __init__(self, deviceName, ip, mac, broadcast=False):
+    def __init__(
+        self,
+        coordinator: Fs1pgDataUpdateCoordinator,
+        deviceName,
+        mac,
+    ):
+        super().__init__(coordinator, deviceName, mac)
         self.deviceName = deviceName
-        self.ip = ip
         self.mac = mac.replace(":", "").replace("-", "")
-        self.port = 9957
-        self.broadcast = broadcast
 
         self._attr_name = f"{deviceName} switch"
         self._attr_unique_id = f"{self.mac}"
-
-        self.update()
 
     @property
     def name(self):
@@ -69,42 +73,16 @@ class FS1PG(SwitchEntity):
 
     @property
     def is_on(self):
-        return self._state
+        return self.coordinator.data.is_on
 
     @property
     def device_state_attributes(self):
         return self._emeterParams
 
-    def turn_on(self, **kwargs):
-        message = bytearray.fromhex(self.message_on.replace("xxxxxxxxxxxx", self.mac))
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        if self.broadcast:
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-        sock.sendto(message, (self.ip, self.port))
-        sock.close()
-        self.update()
+    async def async_turn_on(self, **kwargs) -> None:
+        """Turn the plug on."""
+        await self.coordinator.async_turn_on()
 
-    def turn_off(self, **kwargs):
-        message = bytearray.fromhex(self.message_off.replace("xxxxxxxxxxxx", self.mac))
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        if self.broadcast:
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-        sock.sendto(message, (self.ip, self.port))
-        sock.close()
-        self.update()
-
-    def update(self) -> None:
-        try:
-            message = bytearray.fromhex(
-                self.message_info.replace("xxxxxxxxxxxx", self.mac)
-            )
-            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            sock.settimeout(5)
-            sock.sendto(message, (self.ip, self.port))
-            data = sock.recv(2048)
-            sock.close()
-            self._state = data.hex()[113] in [1, "1"]
-
-        except (socket.timeout):
-            _LOGGER.debug("Connection timeout")
-            pass
+    async def async_turn_off(self, **kwargs) -> None:
+        """Turn the plug off."""
+        await self.coordinator.async_turn_off()

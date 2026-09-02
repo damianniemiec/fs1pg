@@ -8,10 +8,21 @@
           "ip": "Device IP address",
           "device_name": "Device name"
         }
+      },
+      "reconfigure": {
+        "title": "Update FS1PG connection",
+        "data": {
+          "ip": "Device IP address",
+          "device_name": "Device name"
+        }
       }
     },
+    "error": {
+      "invalid_mac": "Invalid MAC address"
+    },
     "abort": {
-      "already_configured": "Device is already configured"
+      "already_configured": "Device is already configured",
+      "reconfigure_successful": "FS1PG connection updated"
     }
   }
 }
