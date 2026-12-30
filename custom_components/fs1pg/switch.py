@@ -1,39 +1,13 @@
 from __future__ import annotations
 
-import socket, logging
-import voluptuous as vol
-import homeassistant.helpers.config_validation as cv
-from homeassistant.components.switch import (
-    SwitchEntity,
-    PLATFORM_SCHEMA,
-)
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_FRIENDLY_NAME
+from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.components.switch import SwitchEntityDescription
 
 from . import Fs1pgConfigEntry
 from .coordinator import Fs1pgDataUpdateCoordinator
-from .const import DOMAIN, CONF_MAC_ADDR, CONF_IP_ADDR, CONF_DEVICE_NAME
+from .const import CONF_MAC_ADDR, CONF_DEVICE_NAME
 from .entity import Fs1pgEntity
-
-_LOGGER = logging.getLogger(__name__)
-
-# PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
-#     {
-#         vol.Required(CONF_MAC_ADDR): cv.string,
-#         vol.Required(CONF_IP_ADDR): cv.string,
-#         vol.Optional(CONF_DEVICE_NAME, default="fs1pg"): cv.string,
-#         vol.Optional(CONF_FRIENDLY_NAME): cv.string,
-#     }
-# )
-
-
-# def setup_platform(hass, config, add_devices, discovery_info=None):
-#     add_devices([FS1PG(config["device_name"], config["ip"], config["mac"])])
-
-#     return True
 
 
 async def async_setup_entry(
@@ -47,13 +21,6 @@ async def async_setup_entry(
 
 
 class FS1PG(Fs1pgEntity, SwitchEntity):
-    entity_description: SwitchEntityDescription
-    message_on = "0101010180000000010000005c6c5c6c0000000000000000000000000000000000000000000000000000000000000000xxxxxxxxxxxx0000000000000000000001000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-    message_off = "0101010180000000010000005c6c5c6c0000000000000000000000000000000000000000000000000000000000000000xxxxxxxxxxxx0000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-    message_info = "0101030138000000010000005c6c5c6c0000000000000000000000000000000000000000000000000000000000000000xxxxxxxxxxxx0000"
-    _state = False
-    _emeterParams = {}
-
     def __init__(
         self,
         coordinator: Fs1pgDataUpdateCoordinator,
@@ -74,10 +41,6 @@ class FS1PG(Fs1pgEntity, SwitchEntity):
     @property
     def is_on(self):
         return self.coordinator.data.is_on
-
-    @property
-    def device_state_attributes(self):
-        return self._emeterParams
 
     async def async_turn_on(self, **kwargs) -> None:
         """Turn the plug on."""

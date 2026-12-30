@@ -49,16 +49,11 @@ class Fs1pgDataUpdateCoordinator(DataUpdateCoordinator[Fs1pgData]):
     async def _async_update_data(self) -> Fs1pgData:
         """Fetch and decode the current device state."""
         try:
-            data = await self.hass.async_add_executor_job(self._client.get_status)
-            is_on = self._client.get_state(data)
-            power_data = self._client.read_power(data)
-            if power_data is None:
-                raise ValueError(f"Unexpected status frame length: {len(data)}")
-
+            power = await self.hass.async_add_executor_job(self._client.get_status)
             return Fs1pgData(
-                is_on=is_on,
-                current_power_w=power_data[0],
-                total_energy_kwh=power_data[1],
+                is_on=bool(power.status),
+                current_power_w=power.current_w,
+                total_energy_kwh=power.total_kwh,
             )
         except (socket.timeout, OSError, IndexError, ValueError) as err:
             raise UpdateFailed(f"Error communicating with {DOMAIN}: {err}") from err
